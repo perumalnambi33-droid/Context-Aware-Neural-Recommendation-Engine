@@ -1,0 +1,16 @@
+# Data Processing
+pyspark==3.5.1
+pandas==2.2.2
+
+# Machine Learning
+tensorflow==2.16.1
+tensorflow-recommenders==0.7.3
+
+# API
+fastapi==0.111.0
+
+# Database
+redis==5.0.4
+
+# Workflow
+apache-airflow==2.9.1
