@@ -54,8 +54,8 @@ model.compile(optimizer=tf.keras.optimizers.Adagrad(learning_rate=0.1))
 cached_ds = transactions_ds.shuffle(100_000).batch(8192).cache().prefetch(tf.data.AUTOTUNE)
 model.fit(cached_ds, epochs=5)
 
-scann_index = tfrs.layers.factorized_top_k.ScaNN(model.query_model, num_reordering_candidates=100)
-scann_index.index_from_dataset(
+index = tfrs.layers.factorized_top_k.BruteForce(model.query_model)
+index.index_from_dataset(
     tf.data.Dataset.from_tensor_slices(unique_item_ids).batch(100).map(lambda x: (x, model.candidate_model(x)))
 )
-tf.saved_model.save(scann_index, "model/scann_recommender")
+tf.saved_model.save(index, "model/recommender_index")
