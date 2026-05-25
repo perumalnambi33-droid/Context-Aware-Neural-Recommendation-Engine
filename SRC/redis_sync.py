@@ -29,4 +29,4 @@ def sync_features_to_redis():
     print(f"Successfully synced {count} total user profiles to Redis Feature Store.")
 
 if __name__ == "__main__":
-    sync_features_to_redis()
+    sync_features_to_redis()                                                                                       
