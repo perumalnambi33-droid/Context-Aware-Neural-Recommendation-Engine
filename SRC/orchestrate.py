@@ -20,14 +20,18 @@ def main():
     articles_cleaned = handle_missing_values(articles_df, "articles")
     
     print("Identifying cold-start entities...")
-    cold_articles, cold_customers = get_cold_start_entities(articles_cleaned, transactions_df)
+    cold_articles, cold_customers = get_cold_start_entities(articles_cleaned, customers_cleaned, transactions_df)
     
     print("Engineering contextual features...")
     featured_transactions = compute_product_popularity(transactions_df)
     final_transactions = compute_recency_features(featured_transactions)
     
     print(" Saving processed datasets...")
+    final_transactions.write.parquet("data/processed/transactions.parquet", mode="overwrite")
+    customers_cleaned.write.parquet("data/processed/customers.parquet", mode="overwrite")
+    articles_cleaned.write.parquet("data/processed/articles.parquet", mode="overwrite")
     
+    print(f" Cold-start articles: {cold_articles.count()}, Cold-start customers: {cold_customers.count()}")
     print(" Preprocessing complete! Pipeline executed successfully.")
 
 if __name__ == "__main__":
