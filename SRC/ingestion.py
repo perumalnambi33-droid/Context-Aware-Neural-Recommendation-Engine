@@ -5,12 +5,12 @@ from pyspark.sql.functions import col, count, when
 def initialize_spark():
     """Initializes a Spark session for the Context-Aware Engine."""
     return SparkSession.builder \
-        .appName("H&M_Data_Ingestion") \
+        .appName("HM_Data_Ingestion") \
         .config("spark.driver.memory", "8g") \
         .getOrCreate()
 
 def get_hm_schemas():
-    """Defines explicit schemas for the H&M datasets."""
+    """Defines explicit schemas for the HM datasets."""
     articles_schema = StructType([
         StructField("article_id", StringType(), False),
         StructField("product_code", StringType(), True),
@@ -50,7 +50,9 @@ def run_ingestion_check(spark):
     art_s, cust_s, trans_s = get_hm_schemas()
     
     print("Loading datasets with defined schemas...")
-    
+    articles_df = spark.read.csv("data/articles.csv", header=True, schema=art_s)
+    customers_df = spark.read.csv("data/customers.csv", header=True, schema=cust_s)
+    transactions_df = spark.read.csv("data/transactions_train.csv", header=True, schema=trans_s)
     print("Ingestion script ready for execution.")
 
 if __name__ == "__main__":
