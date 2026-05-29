@@ -1,56 +1,99 @@
 from pyspark.sql import SparkSession
-from pyspark.sql.types import StructType, StructField, StringType, IntegerType, FloatType, DateType
-from pyspark.sql.functions import col, count, when
+from pyspark.sql.functions import col
+
 
 def initialize_spark():
-    """Initializes a Spark session optimized for local processing of the H&M dataset."""
-    return SparkSession.builder \
-        .appName("ContextAware_RecEngine_Ingestion") \
+
+    spark = SparkSession.builder \
+        .appName("ContextAware_Recommendation_Engine") \
         .config("spark.driver.memory", "8g") \
         .getOrCreate()
 
-def get_schemas():
-    """Defines explicit schemas for the H&M CSV files to improve loading performance."""
-    
-    articles_schema = StructType([
-        StructField("article_id", StringType(), False),
-        StructField("product_code", StringType(), True),
-        StructField("prod_name", StringType(), True),
-        StructField("product_type_no", StringType(), True),
-        StructField("graphical_appearance_no", StringType(), True),
-        StructField("colour_group_code", StringType(), True),
-        StructField("department_no", StringType(), True),
-        StructField("index_code", StringType(), True),
-        StructField("section_no", StringType(), True),
-        StructField("garment_group_no", StringType(), True)
-    ])
+    return spark
 
-    customers_schema = StructType([
-        StructField("customer_id", StringType(), False),
-        StructField("FN", FloatType(), True),
-        StructField("Active", FloatType(), True),
-        StructField("club_member_status", StringType(), True),
-        StructField("fashion_news_frequency", StringType(), True),
-        StructField("age", IntegerType(), True),
-        StructField("postal_code", StringType(), True)
-    ])
 
-    customers_schema = StructType([
-        StructField("customer_id", StringType(), False),
-        StructField("FN", FloatType(), True),
-        StructField("Active", FloatType(), True),
-        StructField("club_member_status", StringType(), True),
-        StructField("fashion_news_frequency", StringType(), True),
-        StructField("age", IntegerType(), True),
-        StructField("postal_code", StringType(), True)
-    ])
+def prepare_training_dataset(
+        customers_df,
+        articles_df,
+        transactions_df
+):
 
-    transactions_schema = StructType([
-        StructField("t_dat", DateType(), True),
-        StructField("customer_id", StringType(), False),
-        StructField("article_id", StringType(), False),
-        StructField("price", FloatType(), True),
-        StructField("sales_channel_id", IntegerType(), True)
-    ])
+    print("Preparing Training Dataset...")
 
-    return articles_schema, customers_schema, transactions_schema
+    training_df = transactions_df \
+        .join(
+            customers_df,
+            on="customer_id",
+            how="inner"
+        ) \
+        .join(
+            articles_df,
+            on="article_id",
+            how="inner"
+        )
+
+    training_df = training_df.select(
+
+        # User Features
+        col("customer_id"),
+        col("age"),
+        col("club_member_status"),
+        col("fashion_news_frequency"),
+
+        # Item Features
+        col("article_id"),
+        col("product_type_no"),
+        col("department_no"),
+        col("garment_group_no"),
+
+        # Transaction Features
+        col("price"),
+        col("sales_channel_id"),
+        col("t_dat")
+    )
+
+    return training_df
+
+
+def create_train_validation_split(df):
+
+    train_df, valid_df = df.randomSplit(
+        [0.8, 0.2],
+        seed=42
+    )
+
+    return train_df, valid_df
+
+
+if __name__ == "__main__":
+
+    spark = initialize_spark()
+
+    customers_df = spark.read.parquet(
+        "processed/customers_cleaned.parquet"
+    )
+
+    articles_df = spark.read.parquet(
+        "processed/articles_cleaned.parquet"
+    )
+
+    transactions_df = spark.read.parquet(
+        "processed/transactions_cleaned.parquet"
+    )
+
+    training_df = prepare_training_dataset(
+        customers_df,
+        articles_df,
+        transactions_df
+    )
+
+    train_df, valid_df = create_train_validation_split(
+        training_df
+    )
+
+    print("Train Count:", train_df.count())
+    print("Validation Count:", valid_df.count())
+
+    train_df.show(5)
+
+    spark.stop()

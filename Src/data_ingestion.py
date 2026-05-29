@@ -48,7 +48,7 @@ def get_hm_schemas():
     return articles_schema, customers_schema, transactions_schema
 
 def load_and_downsample_data(spark):
-    """Loads actual H&M Data using explicit schemas and downsamples for a 1-week sprint."""
+    """Loads actual H&M Data using explicit schemas."""
     art_s, cust_s, trans_s = get_hm_schemas()
     
     # Load separate transactional, customer, and product arrays
