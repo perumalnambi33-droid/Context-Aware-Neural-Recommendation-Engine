@@ -69,18 +69,24 @@ if __name__ == "__main__":
 
     spark = initialize_spark()
 
-    customers_df = spark.read.parquet(
-        "processed/customers_cleaned.parquet"
+    customers_df = spark.read.csv(
+        "D:/Studies/banglore_intern/Context-Aware-Neural-Recommendation-Engine/data/customers.csv",
+        header=True,
+        inferSchema=True
     )
 
-    articles_df = spark.read.parquet(
-        "processed/articles_cleaned.parquet"
+    articles_df = spark.read.csv(
+        "D:/Studies/banglore_intern/Context-Aware-Neural-Recommendation-Engine/data/articles.csv",
+        header=True,
+        inferSchema=True
     )
 
-    transactions_df = spark.read.parquet(
-        "processed/transactions_cleaned.parquet"
+    transactions_df = spark.read.csv(
+        "D:/Studies/banglore_intern/Context-Aware-Neural-Recommendation-Engine/data/transactions_train.csv",
+        header=True,
+        inferSchema=True
     )
-
+    
     training_df = prepare_training_dataset(
         customers_df,
         articles_df,
