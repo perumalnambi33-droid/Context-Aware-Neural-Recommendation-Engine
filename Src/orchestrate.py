@@ -1,91 +1,102 @@
+import os
+import sys
+import subprocess
+
+os.environ["HADOOP_HOME"] = r"D:/hadoop"
+os.environ["hadoop.home.dir"] = r"D:/hadoop"
+
 from data_ingestion import (
     initialize_spark,
     load_data
 )
 
 from data_preprocessing import (
-    clean_customers_data,
-    clean_articles_data,
-    clean_transactions_data
+    preprocess_all
 )
 
 from data_preparation import (
-    prepare_training_dataset,
-    create_train_validation_split
+    prepare_complete_dataset,
+    save_training_dataset
 )
 
 from feature_extraction import (
-    engineer_contextual_features,
-    extract_vocabularies
+    engineer_contextual_features
 )
 
-from train_two_tower_model import (
-    train_model
-)
+
+ARTICLES_PATH = "D:/Studies/banglore_intern/Context-Aware-Neural-Recommendation-Engine/data/articles.csv"
+CUSTOMERS_PATH =  "D:/Studies/banglore_intern/Context-Aware-Neural-Recommendation-Engine/data/customers.csv"
+TRANSACTIONS_PATH = "D:/Studies/banglore_intern/Context-Aware-Neural-Recommendation-Engine/data/transactions_train.csv"
+
+OUTPUT_PATH = "D:/Studies/banglore_intern/Context-Aware-Neural-Recommendation-Engine/data/processed"
 
 
 def main():
 
     spark = initialize_spark()
 
-    print("STEP 1 : Loading Data")
-
-    customers_df, articles_df, transactions_df = \
-        load_data(spark)
-
-    print("STEP 2 : Cleaning Data")
-
-    customers_df = clean_customers_data(
-        customers_df
+    customers_df, articles_df, transactions_df = load_data(
+        spark,
+        
+        ARTICLES_PATH,
+        CUSTOMERS_PATH,
+        TRANSACTIONS_PATH
     )
 
-    articles_df = clean_articles_data(
-        articles_df
-    )
-
-    transactions_df = clean_transactions_data(
-        transactions_df
-    )
-
-    print("STEP 3 : Preparing Dataset")
-
-    training_df = prepare_training_dataset(
+    (
+        customers_df,
+        articles_df,
+        transactions_df,
+        cold_items,
+        cold_customers
+    ) = preprocess_all(
         customers_df,
         articles_df,
         transactions_df
     )
 
-    print("STEP 4 : Feature Engineering")
+    training_df = prepare_complete_dataset(
+        customers_df,
+        articles_df,
+        transactions_df
+    )
 
-    feature_df = engineer_contextual_features(
+    training_df = engineer_contextual_features(
         training_df
     )
 
-    print("STEP 5 : Train Validation Split")
-
-    train_df, valid_df = \
-        create_train_validation_split(
-            feature_df
-        )
-
-    print("STEP 6 : Vocabulary Extraction")
-
-    user_vocab, item_vocab = \
-        extract_vocabularies(
-            train_df
-        )
-
-    print("STEP 7 : Training Two Tower Model")
-
-    model = train_model(
-        train_df,
-        user_vocab,
-        item_vocab
+    os.makedirs(
+        "processed",
+        exist_ok=True
     )
 
-    print("Pipeline Completed Successfully")
+    save_training_dataset(
+        training_df,
+        OUTPUT_PATH
+    )
+
+    print(
+        f"Cold Start Items : {cold_items.count()}"
+    )
+
+    print(
+        f"Cold Start Customers : {cold_customers.count()}"
+    )
 
     spark.stop()
+
+    train_script = os.path.join(
+    os.path.dirname(__file__),
+    "train_two_tower_model.py"
+)
+
+    subprocess.run(
+    [sys.executable, train_script],
+    check=True
+    )
+    print(
+        "Pipeline Completed Successfully"
+    )
 
 
 if __name__ == "__main__":
