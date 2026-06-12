@@ -261,4 +261,3 @@ tf.saved_model.save(
     "models/recommender_index"
 )
 
-print("Training Complete")
