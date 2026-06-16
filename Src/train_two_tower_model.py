@@ -285,8 +285,6 @@ os.makedirs(
 #     "models/item_tower"
 # )
 
-# print("User Tower Saved")
-# print("Item Tower Saved")
 
 
 
