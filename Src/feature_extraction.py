@@ -58,7 +58,7 @@ def engineer_contextual_features(df):
         )
     )
 
-    # Product Popularity
+    
     article_window = (
         Window.partitionBy("article_id")
         .orderBy("t_dat")
@@ -101,4 +101,5 @@ def extract_vocabularies(df):
     return (
         user_vocab,
         item_vocab
-    )
+
+    ) 
