@@ -1,43 +1,33 @@
-from airflow import DAG
-from airflow.operators.bash import BashOperator
-from datetime import datetime, timedelta
+# dags/daily_embedding_update_dag.py
 
-default_args = {
-    'owner': 'somadharsini',  # Aligned with project branch conventions
-    'depends_on_past': False,
-    'email_on_failure': False,
-    'retries': 2,
-    'retry_delay': timedelta(minutes=5),
-}
+from airflow import DAG
+from airflow.providers.standard.operators.bash import BashOperator
+from datetime import datetime
 
 with DAG(
-    dag_id='recsys_weekly_retraining_pipeline',
-    default_args=default_args,
-    description='Orchestrates data preprocessing, Two-Tower training, and Redis feature sync',
-    schedule_interval='@weekly',
-    start_date=datetime(2026, 5, 22),
+    dag_id="daily_embedding_update",
+    start_date=datetime(2026, 1, 1),
+    schedule="@daily",
     catchup=False,
-    tags=['recommendation_engine', 'production'],
+    tags=["recommendation"]
 ) as dag:
 
-    preprocess_task = BashOperator(
-        task_id='run_pyspark_preprocessing',
-        bash_command='python /opt/airflow/src/run_preprocessing.py',
+    generate_embeddings = BashOperator(
+        task_id="generate_embeddings",
+        bash_command="""
+        cd D:/Studies/banglore_intern/Context-Aware-Neural-Recommendation-Engine &&
+        .venv/Scripts/python src/train_two_tower_model.py
+        """
     )
 
-    train_task = BashOperator(
-        task_id='retrain_twotower_model',
-        bash_command='python /opt/airflow/src/train_twotower.py',
+    sync_redis = BashOperator(
+        task_id="sync_redis",
+        bash_command="""
+        cd D:/Studies/banglore_intern/Context-Aware-Neural-Recommendation-Engine &&
+        .venv/Scripts/python src/redis_sync.py
+        """
     )
 
-    sync_task = BashOperator(
-        task_id='sync_redis_feature_store',
-        bash_command='python /opt/airflow/src/redis_sync.py',
-    )
+    generate_embeddings >> sync_redis
 
-    deploy_task = BashOperator(
-        task_id='reload_fastapi_service',
-        bash_command='pkill -HUP -f uvicorn', 
-    )
-
-    preprocess_task >> train_task >> sync_task >> deploy_task
+    print("DAG Loaded Successfully")
